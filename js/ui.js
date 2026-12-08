@@ -224,7 +224,7 @@ function editTeamSheet(t) {
 
 // ================= ROSTER =================
 function screenRoster(team) {
-  const wrap = el('div', {}, [el('h2', { text: `${team.name} · Roster` })]);
+  const wrap = el('div', {}, [el('h2', { text: 'Roster' })]);
   if (team.roster.length === 0) wrap.appendChild(el('p', { class: 'muted', text: 'No players yet. Add them below.' }));
 
   for (const p of byName(team.roster)) {
@@ -279,7 +279,7 @@ function editPlayer(team, player) {
 
 // ================= GAMES LIST =================
 function screenGames(team) {
-  const wrap = el('div', {}, [el('h2', { text: `${team.name} · Games` })]);
+  const wrap = el('div', {}, [el('h2', { text: 'Games' })]);
   wrap.appendChild(el('button', { class: 'btn primary block', text: '+ New game', onclick: () => {
     if (team.roster.length === 0) return toast('Add players to the roster first');
     startNewGame(team);
@@ -879,7 +879,7 @@ function posSuffix(g, period, id) { const pos = g.positions?.[`${period}:${id}`]
 // ================= SEASON =================
 function screenSeason(team) {
   const div = getDivision(team.division);
-  const wrap = el('div', {}, [el('h2', { text: `${team.name} · Season` })]);
+  const wrap = el('div', {}, [el('h2', { text: 'Season' })]);
   const finals = finalizedGameCount(team);
   wrap.appendChild(el('p', { class: 'muted', text: finals === 0 ? 'Mark games as "final" to build season totals.' : `${finals} finalized game${finals === 1 ? '' : 's'}.` }));
 
