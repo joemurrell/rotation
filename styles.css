@@ -1,17 +1,20 @@
 :root {
-  --bg: #0f172a;
-  --surface: #1e293b;
-  --surface-2: #334155;
-  --line: #475569;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --accent: #f97316;
-  --accent-2: #22c55e;
-  --accent-3: #818cf8;
-  --danger: #ef4444;
-  --on-court: #166534;
-  --radius: 12px;
+  --bg: #0d1411;          /* gym at night */
+  --surface: #16201b;
+  --surface-2: #213029;
+  --line: #34463c;        /* painted court line */
+  --text: #f2eee3;       /* chalk */
+  --muted: #a3b3a9;
+  --accent: #e8a33d;      /* hardwood */
+  --accent-ink: #1b1205;
+  --accent-2: #4ade80;
+  --accent-3: #8fb8ff;
+  --danger: #f87171;
+  --on-court: #e8a33d;
+  --radius: 10px;
   --tap: 44px;
+  /* condensed face: scoreboard / jersey feel, from system fonts (works offline) */
+  --display: "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -43,20 +46,20 @@ body {
   display: flex; align-items: center; gap: 8px;
   background: var(--surface); color: var(--text);
   border: 1px solid var(--line); border-radius: 999px;
-  padding: 8px 14px; font-size: 16px; font-weight: 600;
+  padding: 8px 14px; font: 800 20px/1.1 var(--display);
 }
 .badge {
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-  background: var(--accent); color: #1a0f00; padding: 2px 8px; border-radius: 999px;
+  font: 700 13px/1.2 var(--display); letter-spacing: .02em;
+  background: var(--accent); color: var(--accent-ink); padding: 2px 8px; border-radius: 999px;
 }
 .badge:empty { display: none; }
 /* Per-division tag colors */
-.badge.div-mightymight { background: var(--accent-3); color: #0d1030; }
+.badge.div-mightymight { background: var(--accent-3); color: #0a1530; }
 
 /* Main */
 #screen { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 14px 90px; }
-h2 { font-size: 20px; margin: 4px 0 12px; }
-h3 { font-size: 15px; color: var(--muted); margin: 18px 0 8px; text-transform: uppercase; letter-spacing: .03em; }
+h2 { font: 800 28px/1 var(--display); letter-spacing: .01em; margin: 6px 0 14px; }
+h3 { font-size: 15px; font-weight: 700; color: var(--muted); margin: 18px 0 8px; }
 p.muted { color: var(--muted); }
 
 /* Tab bar */
@@ -69,9 +72,10 @@ p.muted { color: var(--muted); }
 .tab {
   background: none; border: none; color: var(--muted);
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 8px 0; font-size: 22px; min-height: var(--tap);
+  padding: 8px 0; min-height: var(--tap);
 }
-.tab span { font-size: 11px; }
+.tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tab span { font: 700 12px/1 var(--display); letter-spacing: .03em; }
 .tab.active { color: var(--accent); }
 
 /* Cards & lists */
@@ -92,8 +96,8 @@ button.btn, .btn {
   border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
   font-size: 15px; font-weight: 600;
 }
-.btn.primary { background: var(--accent); color: #1a0f00; border-color: var(--accent); }
-.btn.success { background: var(--accent-2); color: #052e16; border-color: var(--accent-2); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.success { background: var(--accent-2); color: #04210f; border-color: var(--accent-2); }
 .btn.ghost { background: transparent; }
 .btn.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
 .btn.block { width: 100%; }
@@ -129,18 +133,18 @@ label.field > span { display: block; font-size: 13px; color: var(--muted); margi
 .grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius); }
 table.grid { border-collapse: collapse; width: max-content; min-width: 100%; }
 table.grid th, table.grid td { border: 1px solid var(--line); text-align: center; }
-table.grid thead th { background: var(--surface); font-size: 14px; font-weight: 700; padding: 8px 4px; position: sticky; top: 0; }
+table.grid thead th { background: var(--surface); font: 800 17px/1 var(--display); padding: 8px 4px; position: sticky; top: 0; }
 table.grid thead th.sortable { cursor: pointer; user-select: none; }
 table.grid thead th.sortable:active { background: var(--line); }
 table.grid thead .sort-arrow { color: var(--accent); font-weight: 700; }
 table.grid th.player { position: sticky; left: 0; z-index: 2; background: var(--surface);
   text-align: left; padding: 8px; min-width: 80px; max-width: 160px; width: 1%; white-space: nowrap; }
 table.grid tbody th.player { font-size: 13px; }
-table.grid td.cell { width: 40px; height: 40px; cursor: pointer; color: transparent; }
+table.grid td.cell { width: 44px; height: 44px; cursor: pointer; color: transparent; }
 table.grid td.cell.ro { cursor: default; } /* finalized game: read-only */
-table.grid td.on { background: var(--on-court); color: #fff; font-size: 12px; }
-table.grid td.on.haspos { font-size: 13px; font-weight: 700; }
-table.grid td.on.locked { box-shadow: inset 0 0 0 2px var(--accent); }
+table.grid td.on { background: var(--on-court); color: var(--accent-ink); font-size: 12px; }
+table.grid td.on.haspos { font: 800 20px/1 var(--display); }
+table.grid td.on.locked { box-shadow: inset 0 0 0 3px var(--accent-ink), inset 0 0 0 5px var(--text); }
 table.grid tfoot td, table.grid tfoot th { background: var(--surface); font-size: 12px; color: var(--muted); padding: 6px 4px; }
 .count-pill { display: inline-block; min-width: 22px; }
 
@@ -154,7 +158,7 @@ table.grid tfoot td, table.grid tfoot th { background: var(--surface); font-size
 
 /* Live mode */
 .live { display: grid; gap: 12px; }
-.live .period-head { font-size: 22px; font-weight: 700; text-align: center; }
+
 .live .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .live .lists h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
 .live .pl { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-weight: 600; }
@@ -178,7 +182,7 @@ table.grid tfoot td, table.grid tfoot th { background: var(--surface); font-size
   border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
   border-radius: 999px; padding: 8px 14px; font-size: 14px; min-height: 40px;
 }
-.chip.sel { background: var(--accent); color: #1a0f00; border-color: var(--accent); }
+.chip.sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
 .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
 .spacer { height: 8px; }
@@ -188,3 +192,27 @@ table.grid tfoot td, table.grid tfoot th { background: var(--surface); font-size
   background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
   padding: 10px 16px; border-radius: 999px; z-index: 30; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
 }
+
+/* Keyboard focus: visible everywhere, only for keyboard users */
+:focus-visible { outline: 3px solid var(--accent-3); outline-offset: 2px; }
+.sheet:focus { outline: none; }
+table.grid td.cell:focus-visible, table.grid th:focus-visible { outline-offset: -3px; }
+.team-chip::after { content: '▾'; color: var(--muted); }
+.toast.error { background: #450a0a; border-color: var(--danger); max-width: calc(100% - 24px); text-align: center; border-radius: 12px; }
+.card[role=button] { cursor: pointer; }
+
+/* Sticky primary action above the tab bar */
+.sticky-cta { position: sticky; bottom: calc(58px + env(safe-area-inset-bottom)); padding: 10px 0; margin-top: 8px; background: var(--bg); }
+/* Live (courtside) */
+.live .period-head { font: 800 44px/1 var(--display); text-align: center; }
+.btn.nav { min-width: 64px; min-height: 64px; font-size: 32px; }
+.next-sub { border-color: var(--accent); }
+.next-sub h4 { margin: 0 0 8px; font-size: 14px; color: var(--accent); }
+.live .pl.big { font: 800 26px/1.1 var(--display); padding: 12px; }
+.live .pl.out-next { opacity: .85; border-left: 4px solid var(--danger); }
+.live .lists h4 { font-size: 14px; }
+
+/* Court-line app bar: a painted baseline under the header */
+#appbar { border-bottom: 2px solid var(--line); }
+table.grid tbody th.player { font: 700 16px/1 var(--display); }
+.num { font-family: var(--display); font-weight: 700; }
