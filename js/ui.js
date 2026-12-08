@@ -27,22 +27,45 @@ function el(tag, attrs = {}, children = []) {
 }
 const $ = (sel) => document.querySelector(sel);
 
-function toast(msg) {
-  const t = el('div', { class: 'toast', text: msg });
+// Errors stay until tapped; confirmations fade. Screen readers announce both.
+function toast(msg, { sticky = false } = {}) {
+  const t = el('div', { class: 'toast' + (sticky ? ' error' : ''), role: sticky ? 'alert' : 'status', text: sticky ? msg + ' (tap to dismiss)' : msg });
+  if (sticky) t.addEventListener('click', () => t.remove());
+  else setTimeout(() => t.remove(), 1800);
   document.body.appendChild(t);
-  setTimeout(() => t.remove(), 1800);
+}
+
+// Make a non-button element keyboard-operable (Enter/Space = click).
+function activatable(node, label) {
+  node.setAttribute('role', 'button');
+  node.tabIndex = 0;
+  if (label) node.setAttribute('aria-label', label);
+  node.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); node.click(); }
+  });
+  return node;
 }
 
 // ---- bottom sheet ----
+let sheetReturnFocus = null;
 function openSheet(title, builder) {
   const root = $('#sheet-root');
-  const sheet = el('div', { class: 'sheet' }, [el('h3', { text: title })]);
+  if (!root.firstChild) sheetReturnFocus = document.activeElement;
+  const sheet = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' }, [el('h3', { text: title })]);
   builder(sheet, closeSheet);
   const backdrop = el('div', { class: 'sheet-backdrop', onclick: (e) => { if (e.target === backdrop) closeSheet(); } }, [sheet]);
   root.innerHTML = '';
   root.appendChild(backdrop);
+  sheet.focus();
 }
-function closeSheet() { $('#sheet-root').innerHTML = ''; }
+function closeSheet() {
+  $('#sheet-root').innerHTML = '';
+  const f = sheetReturnFocus; sheetReturnFocus = null;
+  if (f && f.isConnected) f.focus();
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#sheet-root').firstChild) closeSheet();
+});
 
 // Reusable confirm dialog for destructive actions (matches the app's sheet UI).
 function confirmAction({ title, message, confirmLabel = 'Delete', danger = true, onConfirm }) {
@@ -59,10 +82,12 @@ function confirmAction({ title, message, confirmLabel = 'Delete', danger = true,
 // ---- view state ----
 let view = { tab: 'games', screen: 'list', gameId: null };
 let livePeriod = 0;          // for live mode
+let liveGameId = null;       // game the live state belongs to
+let lastScreenKey = '';      // detects navigation vs. in-place re-render
 let gameForm = null;         // transient new-game form state
 
 export function mount() {
-  store.setSaveErrorHandler(() => toast('Couldn’t save — storage full or unavailable. Your last change may be lost.'));
+  store.setSaveErrorHandler(() => toast('Couldn’t save — storage full or unavailable. Your last change may be lost.', { sticky: true }));
   document.querySelectorAll('#tabbar .tab').forEach((btn) => {
     btn.addEventListener('click', () => go({ tab: btn.dataset.tab, screen: 'list', gameId: null }));
   });
@@ -71,10 +96,13 @@ export function mount() {
 }
 
 function go(next) {
-  if (next.gameId !== undefined && next.gameId !== view.gameId) {
+  // Only opening a *different* game resets grid/live state, so a coach can
+  // check the roster mid-game and come back to the same live period.
+  if (next.gameId && next.gameId !== liveGameId) {
     gridSort = { key: 'name', dir: 'asc' };
     liveOn = false;
     livePeriod = 0;
+    liveGameId = next.gameId;
   }
   view = { ...view, ...next };
   closeSheet();
@@ -86,9 +114,18 @@ function render() {
   document.querySelectorAll('#tabbar .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === view.tab));
   const team = store.getActiveTeam();
   const screen = $('#screen');
+  const prevScroll = screen.scrollTop;
   screen.innerHTML = '';
-  screen.scrollTop = 0;
+  // Navigating resets scroll; re-rendering the same screen (sort, chip, sub) keeps it.
+  // Restored after the content is appended (below) — an empty box clamps scrollTop to 0.
+  const key = [view.tab, view.screen, view.gameId, liveOn, liveOn ? livePeriod : ''].join('|');
+  const keep = key === lastScreenKey ? prevScroll : 0;
+  lastScreenKey = key;
+  renderInto(screen, team);
+  screen.scrollTop = keep;
+}
 
+function renderInto(screen, team) {
   if (view.tab === 'teams') return screen.appendChild(screenTeams());
   if (!team) return screen.appendChild(emptyTeamPrompt());
 
@@ -199,7 +236,7 @@ function screenRoster(team) {
         ]),
         el('div', { class: 'row', style: 'gap:6px' }, [
           el('button', { class: 'btn sm ghost', text: 'Edit', onclick: () => editPlayer(team, p) }),
-          el('button', { class: 'btn sm danger', text: '✕', onclick: () => confirmAction({
+          el('button', { class: 'btn sm danger', text: '✕', 'aria-label': `Delete ${p.name}`, onclick: () => confirmAction({
             title: `Delete ${p.name}?`,
             message: 'This also removes their season playing-time totals. This can’t be undone.',
             onConfirm: () => { store.deletePlayer(team.id, p.id); render(); },
@@ -254,13 +291,13 @@ function screenGames(team) {
     return wrap;
   }
   for (const g of team.games) {
-    wrap.appendChild(el('div', { class: 'card row between', onclick: () => go({ screen: 'rotation', gameId: g.id }) }, [
+    wrap.appendChild(activatable(el('div', { class: 'card row between', onclick: () => go({ screen: 'rotation', gameId: g.id }) }, [
       el('div', { class: 'grow' }, [
         el('div', { html: `<strong>${esc(g.date)}</strong>${g.opponent ? ` vs ${esc(g.opponent)}` : ''}` }),
         el('div', { class: 'tag', text: `${g.presentIds.length} present${g.finalized ? ' · final' : ''}` }),
       ]),
-      el('span', { html: '›', style: 'font-size:22px;color:var(--muted)' }),
-    ]));
+      el('span', { html: '›', 'aria-hidden': 'true', style: 'font-size:22px;color:var(--muted)' }),
+    ])));
   }
   return wrap;
 }
@@ -329,7 +366,7 @@ function screenNewGame(team) {
           p.number ? el('span', { class: 'num', text: ` #${p.number}` }) : null,
           flags.length ? el('div', { class: 'pill-flag', text: flags.join(' · ') }) : null,
         ]),
-        present ? el('button', { class: 'btn sm ghost', text: '⚙', onclick: () => {
+        present ? el('button', { class: 'btn sm ghost', text: '⚙', 'aria-label': `Availability for ${p.name}`, 'aria-expanded': String(f.expanded.has(p.id)), onclick: () => {
           f.expanded.has(p.id) ? f.expanded.delete(p.id) : f.expanded.add(p.id);
           buildRow();
         } }) : null,
@@ -409,11 +446,7 @@ function screenRotation(team, g) {
   wrap.appendChild(el('div', { class: 'row between' }, [
     el('button', { class: 'btn sm ghost', text: '‹ Games', onclick: () => go({ screen: 'list' }) }),
     el('div', { html: `<strong>${esc(g.date)}</strong>${g.opponent ? ` vs ${esc(g.opponent)}` : ''}`, style: 'text-align:center' }),
-    el('button', { class: 'btn sm danger', text: '✕', onclick: () => confirmAction({
-      title: 'Delete this game?',
-      message: 'This removes the rotation and its season totals. This can’t be undone.',
-      onConfirm: () => { store.deleteGame(team.id, g.id); go({ screen: 'list' }); },
-    }) }),
+    el('span', { style: 'width:72px' }), // balances the back button so the date stays centred
   ]));
 
   // keep the position layer in sync with the current grid/mode/groups/locks
@@ -438,7 +471,7 @@ function screenRotation(team, g) {
       onConfirm: () => regenerate(team, g),
     }) }));
   }
-  controls.push(el('button', { class: 'btn sm' + (liveOn ? ' primary' : ''), text: liveOn ? '📋 Grid' : '▶ Live', onclick: () => { liveOn = !liveOn; render(); } }));
+  controls.push(el('button', { class: 'btn sm' + (liveOn ? ' primary' : ''), text: liveOn ? 'Grid' : 'Live', onclick: () => { liveOn = !liveOn; render(); } }));
   controls.push(frozen
     ? el('button', { class: 'btn sm', text: '🔓 Unfinalize', onclick: () => confirmAction({
         title: 'Unfinalize this game?',
@@ -458,6 +491,11 @@ function screenRotation(team, g) {
 
   if (!liveOn && !frozen) wrap.appendChild(positionControls(team, g, div));
   wrap.appendChild(liveOn ? liveView(team, g, div) : gridView(team, g, div, frozen));
+  wrap.appendChild(el('button', { class: 'btn sm danger', style: 'margin-top:28px', text: 'Delete game', onclick: () => confirmAction({
+    title: 'Delete this game?',
+    message: 'This removes the rotation and its season totals. This can’t be undone.',
+    onConfirm: () => { store.deleteGame(team.id, g.id); liveGameId = null; go({ screen: 'list' }); },
+  }) }));
   return wrap;
 }
 
@@ -487,7 +525,7 @@ function managePlayersSheet(team, g, div) {
             flags.length ? el('div', { class: 'pill-flag', text: flags.join(' · ') }) : null,
           ]),
           el('div', { class: 'row', style: 'gap:6px' }, [
-            el('button', { class: 'btn sm ghost', text: '⚙', onclick: () => {
+            el('button', { class: 'btn sm ghost', text: '⚙', 'aria-label': `Availability for ${p.name}`, 'aria-expanded': String(expanded.has(p.id)), onclick: () => {
               expanded.has(p.id) ? expanded.delete(p.id) : expanded.add(p.id);
               build();
             } }),
@@ -680,6 +718,7 @@ function gridView(team, g, div, frozen = false) {
     ? el('span', { class: 'sort-arrow', text: gridSort.dir === 'asc' ? ' ▲' : ' ▼' })
     : null;
 
+  const ariaSort = (key) => gridSort.key === key ? (gridSort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
   const mul = gridSort.dir === 'asc' ? 1 : -1;
   rows.sort((a, b) => {
     let cmp;
@@ -696,12 +735,12 @@ function gridView(team, g, div, frozen = false) {
   });
 
   const thead = el('thead', {}, [el('tr', {}, [
-    el('th', { class: 'player sortable', onclick: () => setSort('name') }, ['Player', arrow('name')]),
+    activatable(el('th', { class: 'player sortable', 'aria-sort': ariaSort('name'), onclick: () => setSort('name') }, ['Player', arrow('name')]), 'Sort by player'),
     ...Array.from({ length: periods }, (_, i) =>
-      el('th', { class: 'sortable', onclick: () => setSort(i) }, [
+      activatable(el('th', { class: 'sortable', 'aria-sort': ariaSort(i), onclick: () => setSort(i) }, [
         document.createTextNode(div.periodLabels[i]), arrow(i),
-      ])),
-    el('th', { class: 'sortable', onclick: () => setSort('total') }, ['Tot', arrow('total')]),
+      ]), `Sort by ${div.periodLabels[i]}`)),
+    activatable(el('th', { class: 'sortable', 'aria-sort': ariaSort('total'), onclick: () => setSort('total') }, ['Tot', arrow('total')]), 'Sort by total'),
   ])]);
 
   const tbody = el('tbody');
@@ -716,6 +755,7 @@ function gridView(team, g, div, frozen = false) {
         text: isOn ? (pos != null ? String(pos) : '●') : '',
         ...(frozen ? {} : { onclick: () => cellSheet(team, g, div, period, p) }),
       });
+      if (!frozen) activatable(td, `${p.name}, ${div.periodLabels[period]}, ${isOn ? (pos != null ? `playing position ${pos}` : 'on court') : 'bench'}`);
       cells.push(td);
     }
     tbody.appendChild(el('tr', {}, [
@@ -815,9 +855,9 @@ function liveView(team, g, div) {
 
   return el('div', { class: 'live' }, [
     el('div', { class: 'row between' }, [
-      el('button', { class: 'btn', text: '◀', onclick: () => { livePeriod--; render(); }, ...(livePeriod === 0 ? { disabled: true } : {}) }),
+      el('button', { class: 'btn', text: '‹', 'aria-label': 'Previous period', onclick: () => { livePeriod--; render(); }, ...(livePeriod === 0 ? { disabled: true } : {}) }),
       el('div', { class: 'period-head' }, [el('div', { text: div.periodLabels[livePeriod] }), el('div', { class: 'tag', text: `${div.subLabels[livePeriod]} · ${div.minutesPerPeriod} min` })]),
-      el('button', { class: 'btn', text: '▶', onclick: () => { livePeriod++; render(); }, ...(livePeriod >= div.periods - 1 ? { disabled: true } : {}) }),
+      el('button', { class: 'btn', text: '›', 'aria-label': 'Next period', onclick: () => { livePeriod++; render(); }, ...(livePeriod >= div.periods - 1 ? { disabled: true } : {}) }),
     ]),
     subsBlock,
     el('div', { class: 'card' }, [

@@ -136,7 +136,7 @@ table.grid thead .sort-arrow { color: var(--accent); font-weight: 700; }
 table.grid th.player { position: sticky; left: 0; z-index: 2; background: var(--surface);
   text-align: left; padding: 8px; min-width: 80px; max-width: 160px; width: 1%; white-space: nowrap; }
 table.grid tbody th.player { font-size: 13px; }
-table.grid td.cell { width: 40px; height: 40px; cursor: pointer; color: transparent; }
+table.grid td.cell { width: 44px; height: 44px; cursor: pointer; color: transparent; }
 table.grid td.cell.ro { cursor: default; } /* finalized game: read-only */
 table.grid td.on { background: var(--on-court); color: #fff; font-size: 12px; }
 table.grid td.on.haspos { font-size: 13px; font-weight: 700; }
@@ -188,3 +188,11 @@ table.grid tfoot td, table.grid tfoot th { background: var(--surface); font-size
   background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
   padding: 10px 16px; border-radius: 999px; z-index: 30; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
 }
+
+/* Keyboard focus: visible everywhere, only for keyboard users */
+:focus-visible { outline: 3px solid var(--accent-3); outline-offset: 2px; }
+.sheet:focus { outline: none; }
+table.grid td.cell:focus-visible, table.grid th:focus-visible { outline-offset: -3px; }
+.team-chip::after { content: '▾'; color: var(--muted); }
+.toast.error { background: #450a0a; border-color: var(--danger); max-width: calc(100% - 24px); text-align: center; border-radius: 12px; }
+.card[role=button] { cursor: pointer; }
