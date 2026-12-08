@@ -287,7 +287,7 @@ function screenGames(team) {
   wrap.appendChild(el('div', { class: 'spacer' }));
 
   if (team.games.length === 0) {
-    wrap.appendChild(el('p', { class: 'muted', text: 'No games yet.' }));
+    wrap.appendChild(el('p', { class: 'muted', text: 'No games yet. Tap “New game” to build your first rotation.' }));
     return wrap;
   }
   for (const g of team.games) {
@@ -379,8 +379,7 @@ function screenNewGame(team) {
   }
   wrap.appendChild(list);
 
-  wrap.appendChild(el('div', { class: 'spacer' }));
-  wrap.appendChild(genBtn);
+  wrap.appendChild(el('div', { class: 'sticky-cta' }, [genBtn]));
   return wrap;
 }
 
@@ -461,37 +460,37 @@ function screenRotation(team, g) {
 
   // controls — a finalized game is locked (read-only) until unfinalized
   const frozen = !!g.finalized;
-  const controls = [];
-  if (!frozen) {
-    controls.push(el('button', { class: 'btn sm', text: '👥 Players', onclick: () => managePlayersSheet(team, g, div) }));
-    controls.push(el('button', { class: 'btn sm', text: '🔀 Regenerate', onclick: () => confirmAction({
-      title: 'Regenerate rotation?',
-      message: 'This replaces the current grid and any manual subs or pinned positions.',
-      confirmLabel: 'Regenerate', danger: false,
-      onConfirm: () => regenerate(team, g),
-    }) }));
-  }
-  controls.push(el('button', { class: 'btn sm' + (liveOn ? ' primary' : ''), text: liveOn ? 'Grid' : 'Live', onclick: () => { liveOn = !liveOn; render(); } }));
-  controls.push(frozen
-    ? el('button', { class: 'btn sm', text: '🔓 Unfinalize', onclick: () => confirmAction({
-        title: 'Unfinalize this game?',
-        message: 'This removes it from season totals until you mark it final again.',
-        confirmLabel: 'Unfinalize', danger: false,
-        onConfirm: () => { store.updateGame(team.id, g.id, { finalized: false }); render(); toast('Unlocked — removed from season totals'); },
-      }) })
-    : el('button', { class: 'btn sm success', text: '✓ Mark final', onclick: () => confirmAction({
-        title: 'Mark this game final?',
-        message: 'This locks the rotation and adds it to season totals.',
-        confirmLabel: 'Mark final', danger: false,
-        onConfirm: () => { store.updateGame(team.id, g.id, { finalized: true }); render(); toast('Locked — added to season totals'); },
-      }) }));
+  const controls = [
+    el('button', { class: 'btn grow' + (liveOn ? '' : ' primary'), text: liveOn ? 'Grid view' : 'Live view', onclick: () => { liveOn = !liveOn; render(); } }),
+  ];
+  if (!frozen) controls.push(el('button', { class: 'btn grow', text: 'Players', onclick: () => managePlayersSheet(team, g, div) }));
   wrap.appendChild(el('div', { class: 'row', style: 'gap:8px;margin:10px 0' }, controls));
 
   if (frozen) wrap.appendChild(el('div', { class: 'locked-note', text: '🔒 Final — unfinalize to edit subs or positions.' }));
 
   if (!liveOn && !frozen) wrap.appendChild(positionControls(team, g, div));
   wrap.appendChild(liveOn ? liveView(team, g, div) : gridView(team, g, div, frozen));
-  wrap.appendChild(el('button', { class: 'btn sm danger', style: 'margin-top:28px', text: 'Delete game', onclick: () => confirmAction({
+  wrap.appendChild(el('div', { class: 'sep' }));
+  wrap.appendChild(frozen
+    ? el('button', { class: 'btn block', text: 'Unfinalize game', onclick: () => confirmAction({
+        title: 'Unfinalize this game?',
+        message: 'This removes it from season totals until you mark it final again.',
+        confirmLabel: 'Unfinalize', danger: false,
+        onConfirm: () => { store.updateGame(team.id, g.id, { finalized: false }); render(); toast('Unlocked — removed from season totals'); },
+      }) })
+    : el('button', { class: 'btn block success', text: 'Mark game final', onclick: () => confirmAction({
+        title: 'Mark this game final?',
+        message: 'This locks the rotation and adds it to season totals.',
+        confirmLabel: 'Mark final', danger: false,
+        onConfirm: () => { store.updateGame(team.id, g.id, { finalized: true }); render(); toast('Locked — added to season totals'); },
+      }) }));
+  if (!frozen) wrap.appendChild(el('button', { class: 'btn block ghost', style: 'margin-top:8px', text: 'Regenerate rotation', onclick: () => confirmAction({
+    title: 'Regenerate rotation?',
+    message: 'This replaces the current grid and any manual subs or pinned positions.',
+    confirmLabel: 'Regenerate', danger: false,
+    onConfirm: () => regenerate(team, g),
+  }) }));
+  wrap.appendChild(el('button', { class: 'btn block danger', style: 'margin-top:8px', text: 'Delete game', onclick: () => confirmAction({
     title: 'Delete this game?',
     message: 'This removes the rotation and its season totals. This can’t be undone.',
     onConfirm: () => { store.deleteGame(team.id, g.id); liveGameId = null; go({ screen: 'list' }); },
@@ -840,33 +839,38 @@ function liveView(team, g, div) {
   const nameOf = (id) => { const p = team.roster.find((x) => x.id === id); return p ? (p.number ? `${p.name} #${p.number}` : p.name) : '?'; };
 
   const onNow = g.grid[livePeriod] || [];
-  const prev = livePeriod > 0 ? (g.grid[livePeriod - 1] || []) : [];
-  const comingIn = onNow.filter((id) => !prev.includes(id));
-  const goingOut = prev.filter((id) => !onNow.includes(id));
   const benchNow = byName(team.roster.filter((p) => g.presentIds.includes(p.id) && !onNow.includes(p.id)));
 
-  const subsBlock = livePeriod === 0 ? null : el('div', { class: 'card' }, [
-    el('h4', { text: 'Subs at ' + div.subLabels[livePeriod], style: 'margin:0 0 8px;color:var(--muted)' }),
-    el('div', { class: 'lists' }, [
-      el('div', {}, [el('h4', { text: 'IN ⬆' }), ...comingIn.map((id) => el('div', { class: 'pl in', text: nameOf(id) })), comingIn.length ? null : el('p', { class: 'muted', text: '—' })]),
-      el('div', {}, [el('h4', { text: 'OUT ⬇' }), ...goingOut.map((id) => el('div', { class: 'pl out', text: nameOf(id) })), goingOut.length ? null : el('p', { class: 'muted', text: '—' })]),
+  // Hero: the NEXT change, which is what the coach needs to call at the buzzer.
+  const last = livePeriod >= div.periods - 1;
+  const nxt = last ? [] : (g.grid[livePeriod + 1] || []);
+  const nextIn = nxt.filter((id) => !onNow.includes(id));
+  const nextOut = onNow.filter((id) => !nxt.includes(id));
+  const names = (ids, cls) => ids.length
+    ? ids.map((id) => el('div', { class: 'pl big ' + cls, text: nameOf(id) }))
+    : [el('p', { class: 'muted', text: 'No one' })];
+  const nextBlock = el('section', { class: 'card next-sub', 'aria-label': 'Next substitution' }, [
+    el('h4', { text: last ? 'Last period — no more subs' : 'Next sub · ' + div.subLabels[livePeriod + 1] }),
+    last ? null : el('div', { class: 'lists' }, [
+      el('div', {}, [el('h4', { text: 'In' }), ...names(nextIn, 'in')]),
+      el('div', {}, [el('h4', { text: 'Out' }), ...names(nextOut, 'out')]),
     ]),
   ]);
 
   return el('div', { class: 'live' }, [
     el('div', { class: 'row between' }, [
-      el('button', { class: 'btn', text: '‹', 'aria-label': 'Previous period', onclick: () => { livePeriod--; render(); }, ...(livePeriod === 0 ? { disabled: true } : {}) }),
-      el('div', { class: 'period-head' }, [el('div', { text: div.periodLabels[livePeriod] }), el('div', { class: 'tag', text: `${div.subLabels[livePeriod]} · ${div.minutesPerPeriod} min` })]),
-      el('button', { class: 'btn', text: '›', 'aria-label': 'Next period', onclick: () => { livePeriod++; render(); }, ...(livePeriod >= div.periods - 1 ? { disabled: true } : {}) }),
+      el('button', { class: 'btn nav', text: '‹', 'aria-label': 'Previous period', onclick: () => { livePeriod--; render(); }, ...(livePeriod === 0 ? { disabled: true } : {}) }),
+      el('div', { class: 'period-head', 'aria-live': 'polite' }, [el('div', { text: div.periodLabels[livePeriod] }), el('div', { class: 'tag', text: `${div.subLabels[livePeriod]} · ${div.minutesPerPeriod} min` })]),
+      el('button', { class: 'btn nav', text: '›', 'aria-label': 'Next period', onclick: () => { livePeriod++; render(); }, ...(livePeriod >= div.periods - 1 ? { disabled: true } : {}) }),
     ]),
-    subsBlock,
+    nextBlock,
     el('div', { class: 'card' }, [
       el('h4', { text: `On court (${onNow.length})`, style: 'margin:0 0 8px;color:var(--accent-2)' }),
-      ...onNow.map((id) => el('div', { class: 'pl', text: nameOf(id) + posSuffix(g, livePeriod, id) })),
+      ...onNow.map((id) => el('div', { class: 'pl' + (nextOut.includes(id) ? ' out-next' : ''), text: nameOf(id) + posSuffix(g, livePeriod, id) + (nextOut.includes(id) ? ' · out next' : '') })),
     ]),
     el('div', { class: 'card' }, [
       el('h4', { text: `Bench (${benchNow.length})`, style: 'margin:0 0 8px;color:var(--muted)' }),
-      ...benchNow.map((p) => el('div', { class: 'pl', style: 'opacity:.7', text: p.number ? `${p.name} #${p.number}` : p.name })),
+      ...benchNow.map((p) => el('div', { class: 'pl', style: 'opacity:.7', text: (p.number ? `${p.name} #${p.number}` : p.name) + (nextIn.includes(p.id) ? ' · in next' : '') })),
     ]),
   ]);
 }

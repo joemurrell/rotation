@@ -196,3 +196,14 @@ table.grid td.cell:focus-visible, table.grid th:focus-visible { outline-offset: 
 .team-chip::after { content: '▾'; color: var(--muted); }
 .toast.error { background: #450a0a; border-color: var(--danger); max-width: calc(100% - 24px); text-align: center; border-radius: 12px; }
 .card[role=button] { cursor: pointer; }
+
+/* Sticky primary action above the tab bar */
+.sticky-cta { position: sticky; bottom: calc(58px + env(safe-area-inset-bottom)); padding: 10px 0; margin-top: 8px; background: var(--bg); }
+/* Live (courtside) */
+.live .period-head { font-size: 32px; line-height: 1.1; }
+.btn.nav { min-width: 64px; min-height: 64px; font-size: 32px; }
+.next-sub { border-color: var(--accent); }
+.next-sub h4 { margin: 0 0 8px; font-size: 14px; color: var(--accent); }
+.live .pl.big { font-size: 22px; padding: 12px; }
+.live .pl.out-next { opacity: .85; border-left: 4px solid var(--danger); }
+.live .lists h4 { font-size: 14px; }
