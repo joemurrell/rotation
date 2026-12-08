@@ -225,7 +225,7 @@ function editTeamSheet(t) {
 // ================= ROSTER =================
 function screenRoster(team) {
   const wrap = el('div', {}, [el('h2', { text: 'Roster' })]);
-  if (team.roster.length === 0) wrap.appendChild(el('p', { class: 'muted', text: 'No players yet. Add them below.' }));
+  if (team.roster.length === 0) wrap.appendChild(el('p', { class: 'muted', text: 'No players yet. Add your first player to start building rotations.' }));
 
   for (const p of byName(team.roster)) {
     wrap.appendChild(el('div', { class: 'card' }, [
@@ -857,7 +857,7 @@ function liveView(team, g, div) {
     ]),
   ]);
 
-  return el('div', { class: 'live' }, [
+  const live = el('div', { class: 'live' }, [
     el('div', { class: 'row between' }, [
       el('button', { class: 'btn nav', text: '‹', 'aria-label': 'Previous period', onclick: () => { livePeriod--; render(); }, ...(livePeriod === 0 ? { disabled: true } : {}) }),
       el('div', { class: 'period-head', 'aria-live': 'polite' }, [el('div', { text: div.periodLabels[livePeriod] }), el('div', { class: 'tag', text: `${div.subLabels[livePeriod]} · ${div.minutesPerPeriod} min` })]),
@@ -873,6 +873,17 @@ function liveView(team, g, div) {
       ...benchNow.map((p) => el('div', { class: 'pl', style: 'opacity:.7', text: (p.number ? `${p.name} #${p.number}` : p.name) + (nextIn.includes(p.id) ? ' · in next' : '') })),
     ]),
   ]);
+  // Swipe left/right = next/previous period (buttons above remain for non-touch).
+  let sx = 0, sy = 0;
+  live.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  live.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) / 2) return;
+    const next = livePeriod + (dx < 0 ? 1 : -1);
+    if (next < 0 || next >= div.periods) return;
+    livePeriod = next; render();
+  });
+  return live;
 }
 function posSuffix(g, period, id) { const pos = g.positions?.[`${period}:${id}`]; return pos != null ? ` · ${posLabel(pos)}` : ''; }
 
@@ -881,7 +892,7 @@ function screenSeason(team) {
   const div = getDivision(team.division);
   const wrap = el('div', {}, [el('h2', { text: 'Season' })]);
   const finals = finalizedGameCount(team);
-  wrap.appendChild(el('p', { class: 'muted', text: finals === 0 ? 'Mark games as "final" to build season totals.' : `${finals} finalized game${finals === 1 ? '' : 's'}.` }));
+  wrap.appendChild(el('p', { class: 'muted', text: finals === 0 ? 'No totals yet. Open a game and tap “Mark game final” to add it to the season.' : `${finals} finalized game${finals === 1 ? '' : 's'}.` }));
 
   const rows = seasonStats(team);
   const maxMin = Math.max(1, ...rows.map((r) => r.minutes));
@@ -901,7 +912,7 @@ function screenSeason(team) {
       ]),
     ]));
   }
-  if (rows.length === 0) wrap.appendChild(el('p', { class: 'muted', text: 'No players.' }));
+  if (rows.length === 0) wrap.appendChild(el('div', { class: 'empty' }, [el('p', { text: 'No players on this team yet.' }), el('button', { class: 'btn primary', text: 'Add players', onclick: () => go({ tab: 'roster', screen: 'list' }) })]));
   return wrap;
 }
 
