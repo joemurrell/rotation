@@ -1,13 +1,13 @@
 :root {
-  --bg: #0d1411;          /* gym at night */
-  --surface: #16201b;
-  --surface-2: #213029;
-  --line: #34463c;        /* painted court line */
-  --text: #f2eee3;       /* chalk */
-  --muted: #a3b3a9;
-  --accent: #e8a33d;      /* hardwood */
+  --bg: #1a1b1d;          /* graphite: the arena floor after the lights go down */
+  --surface: #222427;
+  --surface-2: #2c2f33;
+  --line: #41454b;        /* taped court line */
+  --text: #ecebe8;       /* chalk, kept warm so it doesn't read as cold grey */
+  --muted: #9ea3aa;
+  --accent: #e8a33d;      /* hardwood: the one warm colour in the app */
   --accent-ink: #1b1205;
-  --accent-2: #4ade80;
+  --accent-2: #d3d7dd;    /* steel: "in" and confirm states */
   --accent-3: #8fb8ff;
   --danger: #f87171;
   --on-court: #e8a33d;
@@ -43,13 +43,14 @@ body {
   border-bottom: 1px solid var(--line);
 }
 .team-chip {
-  display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: center; gap: 8px; max-width: 100%;
   background: var(--surface); color: var(--text);
   border: 1px solid var(--line); border-radius: 999px;
   padding: 8px 14px; font: 800 20px/1.1 var(--display);
 }
+#teamName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge {
-  font: 700 13px/1.2 var(--display); letter-spacing: .02em;
+  font: 700 13px/1.2 var(--display); letter-spacing: .02em; white-space: nowrap; flex: none;
   background: var(--accent); color: var(--accent-ink); padding: 2px 8px; border-radius: 999px;
 }
 .badge:empty { display: none; }
@@ -91,13 +92,13 @@ p.muted { color: var(--muted); }
 
 /* Buttons */
 button.btn, .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
   min-height: var(--tap); padding: 10px 16px; border-radius: var(--radius);
   border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
   font-size: 15px; font-weight: 600;
 }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.btn.success { background: var(--accent-2); color: #04210f; border-color: var(--accent-2); }
+.btn.success { background: var(--accent-2); color: #17181a; border-color: var(--accent-2); }
 .btn.ghost { background: transparent; }
 .btn.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
 .btn.block { width: 100%; }
@@ -177,6 +178,9 @@ table.grid tfoot td, table.grid tfoot th { background: var(--surface); font-size
   border-top: 1px solid var(--line);
 }
 .sheet h3 { margin-top: 0; color: var(--text); }
+.sheet-head { margin-bottom: 6px; gap: 8px; }
+.sheet-head h3 { margin: 0; }
+.adjust .row > span:first-child { flex: 0 0 78px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
@@ -187,8 +191,9 @@ table.grid tfoot td, table.grid tfoot th { background: var(--surface); font-size
 .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
 .spacer { height: 8px; }
 .sep { height: 1px; background: var(--line); margin: 14px 0; }
+/* Toasts drop from the top: at the bottom they landed on top of open sheets. */
 .toast {
-  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: calc(env(safe-area-inset-top) + 64px); left: 50%; transform: translateX(-50%);
   background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
   padding: 10px 16px; border-radius: 999px; z-index: 30; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
 }

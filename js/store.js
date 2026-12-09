@@ -77,7 +77,11 @@ export function updatePlayer(teamId, playerId, patch) {
 }
 export function deletePlayer(teamId, playerId) {
   const t = state.teams.find((x) => x.id === teamId);
-  if (t) t.roster = t.roster.filter((p) => p.id !== playerId);
+  if (t) {
+    t.roster = t.roster.filter((p) => p.id !== playerId);
+    // Drop them from every game too, so no grid slot is left pointing at a ghost.
+    for (const g of t.games) pruneGamePlayer(g, playerId);
+  }
   save();
 }
 
@@ -87,7 +91,7 @@ export function addGame(teamId, game) {
   if (!t) return null;
   const g = {
     id: uid(),
-    date: game.date || new Date().toISOString().slice(0, 10),
+    date: game.date || localToday(),
     opponent: game.opponent || '',
     presentIds: game.presentIds || [],
     windows: game.windows || {},     // playerId -> {from,to} (1-based period window)
@@ -126,6 +130,11 @@ export function addPlayerToGame(teamId, gameId, playerId) {
 export function removePlayerFromGame(teamId, gameId, playerId) {
   const g = findGame(teamId, gameId);
   if (!g) return;
+  pruneGamePlayer(g, playerId);
+  save();
+}
+// Removes one player from a single game's presence, court, windows and positions.
+function pruneGamePlayer(g, playerId) {
   g.presentIds = g.presentIds.filter((id) => id !== playerId);
   g.grid = g.grid.map((period) => period.filter((id) => id !== playerId));
   delete g.windows[playerId];
@@ -137,7 +146,12 @@ export function removePlayerFromGame(teamId, gameId, playerId) {
   for (const key of Object.keys(g.positions)) {
     if (key.endsWith(`:${playerId}`)) delete g.positions[key];
   }
-  save();
+}
+// Today's date as YYYY-MM-DD in the user's local time (toISOString would use UTC,
+// which is already tomorrow for US evenings).
+export function localToday() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 function findGame(teamId, gameId) {
   const t = state.teams.find((x) => x.id === teamId);
@@ -187,7 +201,7 @@ function sanitizeGame(g) {
   if (!g || typeof g !== 'object' || typeof g.id !== 'string') return null;
   return {
     id: g.id,
-    date: typeof g.date === 'string' && g.date ? g.date : new Date().toISOString().slice(0, 10),
+    date: typeof g.date === 'string' && g.date ? g.date : localToday(),
     opponent: typeof g.opponent === 'string' ? g.opponent : '',
     presentIds: Array.isArray(g.presentIds) ? g.presentIds.filter((id) => typeof id === 'string') : [],
     windows: (g.windows && typeof g.windows === 'object') ? g.windows : {},

@@ -3,7 +3,7 @@ import * as store from './store.js';
 import { getDivision, DIVISION_LIST } from './rules.js';
 import { generateRotation, reallocateFromPeriod, validateRotation, availabilityFromWindow } from './rotation.js';
 import { seasonStats, finalizedGameCount } from './stats.js';
-import { assignPositions, POSITIONS, posLabel } from './positions.js';
+import { assignPositions, POSITIONS, POSITION_LABELS, posLabel } from './positions.js';
 
 // Labels used for the optional "preferred positions" tags on the roster.
 const DEFAULT_POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
@@ -51,7 +51,10 @@ let sheetReturnFocus = null;
 function openSheet(title, builder) {
   const root = $('#sheet-root');
   if (!root.firstChild) sheetReturnFocus = document.activeElement;
-  const sheet = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' }, [el('h3', { text: title })]);
+  const closeBtn = el('button', { class: 'btn sm ghost', text: 'Close', onclick: () => closeSheet() });
+  const sheet = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' }, [
+    el('div', { class: 'row between sheet-head' }, [el('h3', { class: 'grow', text: title }), closeBtn]),
+  ]);
   builder(sheet, closeSheet);
   const backdrop = el('div', { class: 'sheet-backdrop', onclick: (e) => { if (e.target === backdrop) closeSheet(); } }, [sheet]);
   root.innerHTML = '';
@@ -127,11 +130,12 @@ function render() {
 
 function renderInto(screen, team) {
   if (view.tab === 'teams') return screen.appendChild(screenTeams());
+  // Backup doesn't need a team, and a fresh device has to be able to restore one.
+  if (view.tab === 'backup') return screen.appendChild(screenBackup());
   if (!team) return screen.appendChild(emptyTeamPrompt());
 
   if (view.tab === 'roster') return screen.appendChild(screenRoster(team));
   if (view.tab === 'season') return screen.appendChild(screenSeason(team));
-  if (view.tab === 'backup') return screen.appendChild(screenBackup());
 
   // games tab
   if (view.screen === 'newgame') return screen.appendChild(screenNewGame(team));
@@ -238,7 +242,7 @@ function screenRoster(team) {
           el('button', { class: 'btn sm ghost', text: 'Edit', onclick: () => editPlayer(team, p) }),
           el('button', { class: 'btn sm danger', text: '✕', 'aria-label': `Delete ${p.name}`, onclick: () => confirmAction({
             title: `Delete ${p.name}?`,
-            message: 'This also removes their season playing-time totals. This can’t be undone.',
+            message: 'This also removes them from every game, including their season playing-time totals. This can’t be undone.',
             onConfirm: () => { store.deletePlayer(team.id, p.id); render(); },
           }) }),
         ]),
@@ -306,7 +310,7 @@ function screenGames(team) {
 function startNewGame(team) {
   const div = getDivision(team.division);
   gameForm = {
-    date: new Date().toISOString().slice(0, 10),
+    date: store.localToday(),
     opponent: '',
     present: new Set(team.roster.map((p) => p.id)), // default everyone present
     windows: {},   // id -> {from,to}
@@ -443,9 +447,9 @@ function screenRotation(team, g) {
   const wrap = el('div', {});
 
   wrap.appendChild(el('div', { class: 'row between' }, [
-    el('button', { class: 'btn sm ghost', text: '‹ Games', onclick: () => go({ screen: 'list' }) }),
+    el('button', { class: 'btn sm ghost', text: '‹ Games', style: 'padding-inline:8px', onclick: () => go({ screen: 'list' }) }),
     el('div', { html: `<strong>${esc(g.date)}</strong>${g.opponent ? ` vs ${esc(g.opponent)}` : ''}`, style: 'text-align:center' }),
-    el('span', { style: 'width:72px' }), // balances the back button so the date stays centred
+    el('span', { style: 'width:88px' }), // balances the back button so the date stays centred
   ]));
 
   // keep the position layer in sync with the current grid/mode/groups/locks
@@ -661,7 +665,7 @@ function positionGroupEditor(team, g) {
   for (const p of present) {
     const group = new Set(g.positionGroups[p.id] || []);
     const chips = el('div', { class: 'chips' }, POSITIONS.map((n) =>
-      el('button', { class: 'chip' + (group.has(n) ? ' sel' : ''), text: String(n), onclick: () => {
+      el('button', { class: 'chip' + (group.has(n) ? ' sel' : ''), text: POSITION_LABELS[n], 'aria-label': posLabel(n), 'aria-pressed': String(group.has(n)), onclick: () => {
         if (group.has(n)) group.delete(n);
         else { if (group.size >= 2) return toast('Up to 2 positions each'); group.add(n); }
         g.positionGroups[p.id] = [...group].sort();
@@ -903,7 +907,7 @@ function screenSeason(team) {
       el('div', { class: 'row between' }, [
         el('div', { class: 'grow' }, [
           el('div', { html: `<strong>${esc(r.name)}</strong>${r.number ? ` <span class="num">#${esc(r.number)}</span>` : ''}` }),
-          el('div', { class: 'tag', text: `${r.minutes} min · ${r.periods} periods · ${r.games} games` }),
+          el('div', { class: 'tag', text: `${r.minutes} min · ${plural(r.periods, 'period')} · ${plural(r.games, 'game')}` }),
           posLine ? el('div', { class: 'tag', text: posLine }) : null,
         ]),
       ]),
@@ -937,14 +941,22 @@ function screenBackup() {
 
 function downloadBackup() {
   const blob = new Blob([store.exportJSON()], { type: 'application/json' });
-  const a = el('a', { href: URL.createObjectURL(blob), download: `rotation-backup-${new Date().toISOString().slice(0, 10)}.json` });
+  const a = el('a', { href: URL.createObjectURL(blob), download: `rotation-backup-${store.localToday()}.json` });
   document.body.appendChild(a); a.click(); a.remove();
   toast('Backup downloaded');
 }
 function importFile(file) {
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => confirmAction({
+  reader.onload = () => {
+    // Check the file before asking to replace everything, so a bad file never shows that prompt.
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || !Array.isArray(data.teams)) throw new Error('Not a valid backup file.');
+    } catch (e) {
+      return toast('Import failed: ' + (e.message || 'Not a valid backup file.'), { sticky: true });
+    }
+    confirmAction({
     title: 'Replace all data?',
     message: 'This replaces ALL teams, rosters, and games with the backup. This can’t be undone.',
     confirmLabel: 'Replace data',
@@ -952,7 +964,8 @@ function importFile(file) {
       try { store.importJSON(reader.result); view = { tab: 'games', screen: 'list', gameId: null }; render(); toast('Restored'); }
       catch (e) { toast('Import failed: ' + e.message); }
     },
-  });
+    });
+  };
   reader.onerror = () => toast('Couldn’t read that file.');
   reader.readAsText(file);
 }
@@ -960,3 +973,4 @@ function importFile(file) {
 // ---- util ----
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function byName(list) { return [...list].sort((a, b) => a.name.localeCompare(b.name)); }
+function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
