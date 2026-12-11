@@ -171,18 +171,14 @@ function screenTeams() {
 
   for (const t of teams) {
     const div = getDivision(t.division);
-    wrap.appendChild(el('div', { class: 'card' }, [
-      el('div', { class: 'row between' }, [
-        el('div', { class: 'grow' }, [
-          el('div', { class: 'row', html: `<strong>${esc(t.name)}</strong>` }),
-          el('div', { class: 'tag', text: `${div.name} · ${t.roster.length} players` }),
-        ]),
+    wrap.appendChild(el('div', { class: 'card team-card' }, [
+      el('div', { class: 'name ellipsis', text: t.name }),
+      el('div', { class: 'tag', text: `${div.name} · ${t.roster.length} players` }),
+      el('div', { class: 'actions' }, [
         t.id === active?.id
-          ? el('span', { class: 'badge', text: 'Active' })
+          ? el('span', { class: 'btn sm primary static', text: 'Active' })
           : el('button', { class: 'btn sm', text: 'Use', onclick: () => { store.setActiveTeam(t.id); go({ tab: 'games', screen: 'list' }); } }),
-      ]),
-      el('div', { class: 'row', style: 'margin-top:10px;gap:8px' }, [
-        el('button', { class: 'btn sm ghost', text: 'Edit', onclick: () => editTeamSheet(t) }),
+        el('button', { class: 'btn sm', text: 'Edit', onclick: () => editTeamSheet(t) }),
       ]),
     ]));
   }
