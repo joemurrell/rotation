@@ -2,7 +2,7 @@
 // CACHE is auto-derived from the cached assets by scripts/bump-sw-cache.mjs
 // (run server-side by the Sync service worker cache workflow, and optionally
 // by the local pre-commit hook) — no need to bump it by hand.
-const CACHE = 'bbrotation-e7f21ae7';
+const CACHE = 'bbrotation-bf338235';
 const ASSETS = [
   './',
   './index.html',
