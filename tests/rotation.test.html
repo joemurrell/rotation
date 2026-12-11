@@ -69,6 +69,15 @@
       if (n >= 7) assert(neverSit === 0, `N=${n}: everyone sits at least one period`);
     }
 
+    log('info', '\n=== Junior Girls (8 periods, court 5) ===');
+    for (const n of [10, 9, 8, 7, 6, 5]) {
+      const { div, grid, vals, neverSit } = run('juniorgirls', n);
+      assert(div.periods === 8 && div.minutesPerPeriod === 5, 'Junior Girls: 8 x 5-min periods');
+      assert(grid.every((g) => g.length === Math.min(div.court, n)), `JG N=${n}: every period has ${Math.min(div.court, n)} on court`);
+      assert(Math.max(...vals) - Math.min(...vals) <= 1, `JG N=${n}: playing time balanced`);
+      if (n >= 7) assert(neverSit === 0, `JG N=${n}: everyone sits at least one period`);
+    }
+
     log('info', '\n=== Availability window (injury / early leave) ===');
     {
       const { grid, players } = run('mightymight', 9, { windows: { 3: [1, 4] } });

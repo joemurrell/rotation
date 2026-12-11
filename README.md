@@ -15,6 +15,9 @@ and it **works offline** at the gym once it's loaded.
     platoons of 5 alternate.
   - **Mighty Mite** — four 10-minute quarters split at the midpoint (8 five-minute periods).
     Everyone sits at least one period unless 6 or fewer are present.
+  - **Junior Girls** — same period model as Mighty Mite (four 10-minute quarters, subs at the
+    midpoint and end of each quarter, whole bench emptied each time). Running score.
+    5 on court.
 - **Check who's present** at a game and **auto-generate** a balanced rotation.
 - **Adjust for real life:** a player who leaves at halftime or arrives late (availability
   window), or **front-load** a kid's minutes earlier in the game. The court is always
