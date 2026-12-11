@@ -31,6 +31,19 @@ export const DIVISIONS = {
     mustSitOnce: true,    // each player must sit at least one period...
     mustSitExemptAtOrBelow: 6, // ...unless 6 or fewer players are present
   },
+  juniorgirls: {
+    id: 'juniorgirls',
+    name: 'Junior Girls',
+    court: 5,             // ASSUMPTION: league rules don't state it; NFHS default is 5
+    periods: 8,           // sub at the dead ball nearest each quarter's midpoint + end of quarter
+    minutesPerPeriod: 5,
+    periodLabels: ['Q1·1', 'Q1·2', 'Q2·1', 'Q2·2', 'Q3·1', 'Q3·2', 'Q4·1', 'Q4·2'],
+    subLabels: ['Tip-off', 'Mid Q1', 'End Q1', 'Mid Q2', 'Halftime', 'Mid Q3', 'End Q3', 'Mid Q4'],
+    maxConsecutive: null,
+    platoonAt: null,
+    mustSitOnce: true,    // each player sits one 1-5 consecutive minute period...
+    mustSitExemptAtOrBelow: 6, // ...unless 6 or fewer players are present
+  },
 };
 
 export function getDivision(id) {
