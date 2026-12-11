@@ -34,7 +34,7 @@ export const DIVISIONS = {
   juniorgirls: {
     id: 'juniorgirls',
     name: 'Junior Girls',
-    court: 5,             // ASSUMPTION: league rules don't state it; NFHS default is 5
+    court: 5,             // players on court per period (confirmed by Joe)
     periods: 8,           // sub at the dead ball nearest each quarter's midpoint + end of quarter
     minutesPerPeriod: 5,
     periodLabels: ['Q1·1', 'Q1·2', 'Q2·1', 'Q2·2', 'Q3·1', 'Q3·2', 'Q4·1', 'Q4·2'],
