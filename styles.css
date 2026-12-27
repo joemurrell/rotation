@@ -11,10 +11,32 @@
   --accent-3: #8fb8ff;
   --danger: #f87171;
   --on-court: #e8a33d;
-  --radius: 10px;
+  --court: #2e3136;       /* painted court markings, under the live period number */
+  --warn-bg: #3a2a12;     /* hardwood-dark: warnings sit in the palette, not a borrowed orange */
+  --warn-line: #b45309;
+  --warn-ink: #fed7aa;
+  /* Radius scale: data (cards, grids, rows) stays square-ish; controls stay round. */
+  --radius-data: 4px;
+  --radius: 10px;         /* buttons, inputs, toasts */
   --tap: 44px;
-  /* condensed face: scoreboard / jersey feel, from system fonts (works offline) */
-  --display: "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  /* condensed scoreboard face, bundled (OFL, see fonts/OFL.txt) so it renders
+     the same on every phone and offline. Falls back to system condensed. */
+  --display: "Barlow Condensed", "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", sans-serif;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("fonts/barlow-condensed-latin-800-normal.woff2") format("woff2");
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -83,7 +105,7 @@ p.muted { color: var(--muted); }
 /* Cards & lists */
 .card {
   background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 14px; margin-bottom: 10px;
+  border-radius: var(--radius-data); padding: 14px; margin-bottom: 10px;
 }
 .row { display: flex; align-items: center; gap: 10px; }
 .row.between { justify-content: space-between; }
@@ -126,13 +148,13 @@ label.field > span { display: block; font-size: 13px; color: var(--muted); margi
 .check-row input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--accent); flex: none; }
 .check-row .name { font-weight: 600; }
 .check-row .num { color: var(--muted); font-size: 13px; }
-.adjust { margin-top: 8px; padding: 10px; background: var(--bg); border-radius: 10px; display: grid; gap: 8px; }
+.adjust { margin-top: 8px; padding: 10px; background: var(--bg); border-radius: var(--radius-data); display: grid; gap: 8px; }
 .adjust .row { gap: 8px; }
 .tag { display: block; width: fit-content; max-width: 100%; margin-top: 6px; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--muted); }
 .pill-flag { font-size: 11px; color: var(--accent); font-weight: 700; }
 
 /* Rotation grid */
-.grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius); }
+.grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius-data); }
 table.grid { border-collapse: collapse; width: max-content; min-width: 100%; }
 table.grid th, table.grid td { border: 1px solid var(--line); text-align: center; }
 table.grid thead th { background: var(--surface); font: 800 17px/1 var(--display); padding: 8px 4px; position: sticky; top: 0; }
@@ -152,18 +174,18 @@ table.grid tfoot td, table.grid tfoot th { background: var(--surface); font-size
 
 /* Finalized (locked) game banner */
 .locked-note { background: var(--surface-2); border: 1px solid var(--line); color: var(--muted);
-  padding: 8px 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; }
+  padding: 8px 10px; border-radius: var(--radius-data); font-size: 13px; margin-bottom: 10px; }
 
 /* Warnings */
 .warns { margin: 10px 0; display: grid; gap: 6px; }
-.warn { background: #422006; border: 1px solid #b45309; color: #fed7aa; padding: 8px 10px; border-radius: 10px; font-size: 13px; }
+.warn { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); padding: 8px 10px; border-radius: var(--radius-data); font-size: 13px; }
 
 /* Live mode */
 .live { display: grid; gap: 12px; }
 
 .live .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .live .lists h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
-.live .pl { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-weight: 600; }
+.live .pl { background: var(--surface-2); border-radius: var(--radius-data); padding: 8px 10px; margin-bottom: 6px; font-weight: 600; }
 .live .pl.in { border-left: 4px solid var(--accent-2); }
 .live .pl.out { border-left: 4px solid var(--danger); }
 
@@ -205,13 +227,17 @@ table.grid tfoot td, table.grid tfoot th { background: var(--surface); font-size
 .sheet:focus { outline: none; }
 table.grid td.cell:focus-visible, table.grid th:focus-visible { outline-offset: -3px; }
 .team-chip::after { content: '▾'; color: var(--muted); }
-.toast.error { background: #450a0a; border-color: var(--danger); max-width: calc(100% - 24px); text-align: center; border-radius: 12px; }
+.toast.error { background: #450a0a; border-color: var(--danger); max-width: calc(100% - 24px); text-align: center; border-radius: var(--radius); }
 .card[role=button] { cursor: pointer; }
 
 /* Sticky primary action above the tab bar */
 .sticky-cta { position: sticky; bottom: -14px; z-index: 3; padding: 10px 14px 14px; margin: 8px -14px -14px; background: var(--bg); border-top: 1px solid var(--line); }
 /* Live (courtside) */
-.live .period-head { font: 800 44px/1 var(--display); text-align: center; }
+/* Live period: the number sits on painted court markings (centre circle + half-court line). */
+.live .period-head { position: relative; isolation: isolate; font: 800 76px/1 var(--display); text-align: center; padding: 18px 0; }
+.live .period-head::before { content: ""; position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; transform: translate(-50%, -50%); border: 2px solid var(--court); border-radius: 50%; z-index: -1; }
+.live .period-head::after { content: ""; position: absolute; left: -14px; right: -14px; top: 50%; height: 2px; background: var(--court); z-index: -1; }
+.live .period-head .tag { margin: 8px auto 0; font: 700 14px/1 var(--display); letter-spacing: .03em; }
 .btn.nav { min-width: 64px; min-height: 64px; font-size: 32px; }
 .next-sub { border-color: var(--accent); }
 .next-sub h4 { margin: 0 0 8px; font-size: 14px; color: var(--accent); }
