@@ -85,6 +85,29 @@
       assert(store.getActiveTeam().name === 'B', 'deleting a non-active team leaves activeTeamId untouched');
     }
 
+    log('info', '\n=== retire / restore ===');
+    {
+      const store = await freshStore();
+      const t1 = store.addTeam('A', 'peewee');
+      const t2 = store.addTeam('B', 'peewee'); // active
+      store.addGame(t2.id, { opponent: 'Hawks' });
+      store.retireTeam(t2.id);
+      assert(store.getActiveTeam()?.id === t1.id, 'retiring the active team switches to a current team');
+      assert(store.getTeams().find((x) => x.id === t2.id).games.length === 1, 'retiring keeps the team history');
+      store.retireTeam(t1.id);
+      assert(store.getActiveTeam() === null, 'retiring the last current team leaves none active');
+
+      const json = store.exportJSON();
+      store.importJSON(json);
+      assert(store.getTeams().every((x) => x.retired) && store.getActiveTeam() === null, 'retired flag survives backup/restore');
+
+      store.restoreTeam(t2.id);
+      assert(store.getActiveTeam()?.id === t2.id, 'restoring with no active team makes it active');
+      store.addTeam('C', 'peewee');
+      store.deleteTeam(store.getActiveTeam().id);
+      assert(store.getActiveTeam()?.id === t2.id, 'delete fallback skips retired teams');
+    }
+
     log('info', '\n=== roster ===');
     {
       const store = await freshStore();
