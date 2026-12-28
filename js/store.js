@@ -58,9 +58,25 @@ export function updateTeam(id, patch) {
 }
 export function deleteTeam(id) {
   state.teams = state.teams.filter((t) => t.id !== id);
-  if (state.activeTeamId === id) state.activeTeamId = state.teams[0]?.id || null;
+  if (state.activeTeamId === id) state.activeTeamId = firstCurrentId(state.teams);
   save();
 }
+// Retiring keeps the roster, games and totals; the team just can't be active.
+export function retireTeam(id) {
+  const t = state.teams.find((x) => x.id === id);
+  if (!t) return;
+  t.retired = true;
+  if (state.activeTeamId === id) state.activeTeamId = firstCurrentId(state.teams);
+  save();
+}
+export function restoreTeam(id) {
+  const t = state.teams.find((x) => x.id === id);
+  if (!t) return;
+  t.retired = false;
+  if (!state.activeTeamId) state.activeTeamId = id;
+  save();
+}
+function firstCurrentId(teams) { return teams.find((t) => !t.retired)?.id || null; }
 
 // --- roster ---
 export function addPlayer(teamId, { name, number = '', positions = [] }) {
@@ -172,7 +188,7 @@ export function importJSON(text) {
 // expects e.g. g.grid or g.windows to be a particular type.
 function sanitizeState(data) {
   const teams = data.teams.map(sanitizeTeam).filter(Boolean);
-  const activeTeamId = teams.some((t) => t.id === data.activeTeamId) ? data.activeTeamId : (teams[0]?.id || null);
+  const activeTeamId = teams.some((t) => t.id === data.activeTeamId && !t.retired) ? data.activeTeamId : firstCurrentId(teams);
   return { schema: SCHEMA, activeTeamId, teams };
 }
 
@@ -182,6 +198,7 @@ function sanitizeTeam(t) {
     id: t.id,
     name: typeof t.name === 'string' && t.name.trim() ? t.name : 'Team',
     division: typeof t.division === 'string' ? t.division : 'peewee',
+    retired: !!t.retired,
     roster: Array.isArray(t.roster) ? t.roster.map(sanitizePlayer).filter(Boolean) : [],
     games: Array.isArray(t.games) ? t.games.map(sanitizeGame).filter(Boolean) : [],
   };

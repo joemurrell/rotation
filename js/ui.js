@@ -158,8 +158,8 @@ function renderHeader() {
 
 function emptyTeamPrompt() {
   return el('div', { class: 'empty' }, [
-    el('p', { text: 'No team yet.' }),
-    el('button', { class: 'btn primary', text: '+ Add your first team', onclick: () => go({ tab: 'teams' }) }),
+    el('p', { text: store.getTeams().length ? 'All your teams are retired.' : 'No team yet.' }),
+    el('button', { class: 'btn primary', text: store.getTeams().length ? 'Add or restore a team' : '+ Add your first team', onclick: () => go({ tab: 'teams' }) }),
   ]);
 }
 
@@ -169,7 +169,7 @@ function screenTeams() {
   const teams = store.getTeams();
   const active = store.getActiveTeam();
 
-  for (const t of teams) {
+  for (const t of teams.filter((x) => !x.retired)) {
     const div = getDivision(t.division);
     wrap.appendChild(el('div', { class: 'card team-card' }, [
       el('div', { class: 'name ellipsis', text: t.name }),
@@ -198,6 +198,19 @@ function screenTeams() {
       go({ tab: 'roster', screen: 'list' });
     } }),
   ]));
+
+  const retired = teams.filter((x) => x.retired);
+  if (retired.length) wrap.appendChild(el('h3', { text: 'Retired teams' }));
+  for (const t of retired) {
+    wrap.appendChild(el('div', { class: 'card team-card' }, [
+      el('div', { class: 'name ellipsis', text: t.name }),
+      el('div', { class: 'tag', text: `${getDivision(t.division).name} · ${plural(finalizedGameCount(t), 'finalized game')}` }),
+      el('div', { class: 'actions' }, [
+        el('button', { class: 'btn sm', text: 'Season totals', onclick: () => openSheet(t.name, (sheet) => sheet.appendChild(screenSeason(t))) }),
+        el('button', { class: 'btn sm', text: 'Restore', onclick: () => { store.restoreTeam(t.id); render(); toast('Team restored'); } }),
+      ]),
+    ]));
+  }
   return wrap;
 }
 
@@ -212,6 +225,14 @@ function editTeamSheet(t) {
         store.updateTeam(t.id, { name: name.trim() });
         close(); render();
       } }),
+      el('div', { class: 'spacer' }),
+      el('button', { class: 'btn block', text: 'Retire team', onclick: () => confirmAction({
+        title: `Retire team “${t.name}”?`,
+        message: 'For a season that has ended. The team moves to Retired teams with its roster, games and season totals, and you can restore it any time.',
+        confirmLabel: 'Retire team',
+        danger: false,
+        onConfirm: () => { store.retireTeam(t.id); render(); toast('Team retired'); },
+      }) }),
       el('div', { class: 'spacer' }),
       el('button', { class: 'btn block danger', text: 'Delete team', onclick: () => confirmAction({
         title: `Delete team “${t.name}”?`,
@@ -892,7 +913,7 @@ function screenSeason(team) {
   const div = getDivision(team.division);
   const wrap = el('div', {}, [el('h2', { text: 'Season' })]);
   const finals = finalizedGameCount(team);
-  wrap.appendChild(el('p', { class: 'muted', text: finals === 0 ? 'No totals yet. Open a game and tap “Mark game final” to add it to the season.' : `${finals} finalized game${finals === 1 ? '' : 's'}.` }));
+  wrap.appendChild(el('p', { class: 'muted', text: finals === 0 ? team.retired ? 'No games were marked final.' : 'No totals yet. Open a game and tap “Mark game final” to add it to the season.' : `${finals} finalized game${finals === 1 ? '' : 's'}.` }));
 
   const rows = seasonStats(team);
   const maxMin = Math.max(1, ...rows.map((r) => r.minutes));
@@ -912,7 +933,7 @@ function screenSeason(team) {
       ]),
     ]));
   }
-  if (rows.length === 0) wrap.appendChild(el('div', { class: 'empty' }, [el('p', { text: 'No players on this team yet.' }), el('button', { class: 'btn primary', text: 'Add players', onclick: () => go({ tab: 'roster', screen: 'list' }) })]));
+  if (rows.length === 0) wrap.appendChild(el('div', { class: 'empty' }, [el('p', { text: 'No players on this team yet.' }), team.retired ? null : el('button', { class: 'btn primary', text: 'Add players', onclick: () => go({ tab: 'roster', screen: 'list' }) })]));
   return wrap;
 }
 

@@ -35,6 +35,8 @@ and it **works offline** at the gym once it's loaded.
 - **Live mode:** big courtside view showing who subs **IN / OUT** at each break.
 - **Season tracking:** cumulative minutes, periods, and games per player (and time by
   position if you tag them). Mark a game "final" to add it to the totals.
+- **Retire a team** when its season ends (Edit team → Retire team). It leaves the active list but
+  keeps its roster, games and season totals, and can be restored.
 - **Backup / restore:** export everything to a JSON file and import it on another device.
 
 When a rule can't be satisfied (e.g. only 6–7 players, so someone *must* play 3 in a row),
